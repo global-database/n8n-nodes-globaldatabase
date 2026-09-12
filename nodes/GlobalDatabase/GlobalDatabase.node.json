@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-globaldatabase.globalDatabase",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Data & Storage", "Sales"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/global-database/n8n-nodes-globaldatabase#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/global-database/n8n-nodes-globaldatabase#readme"
+			}
+		]
+	}
+}

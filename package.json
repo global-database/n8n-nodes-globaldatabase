@@ -1,0 +1,43 @@
+{
+	"name": "n8n-nodes-globaldatabase",
+	"version": "0.1.0",
+	"description": "n8n node for Global Database: company profiles, financials, ownership, and KYB/compliance lookups from official government registries across 400+ countries and territories.",
+	"license": "MIT",
+	"homepage": "https://globaldatabase.com/",
+	"keywords": [
+		"n8n-community-node-package"
+	],
+	"author": {
+		"name": "Global Database",
+		"email": "office@globaldatabase.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/global-database/n8n-nodes-globaldatabase.git"
+	},
+	"main": "index.js",
+	"scripts": {
+		"build": "tsc && node scripts/copy-assets.js",
+		"build:watch": "tsc --watch",
+		"lint": "tsc --noEmit"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"credentials": [
+			"dist/credentials/GlobalDatabaseApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/GlobalDatabase/GlobalDatabase.node.js"
+		]
+	},
+	"devDependencies": {
+		"typescript": "^5.9.3",
+		"n8n-workflow": "*"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

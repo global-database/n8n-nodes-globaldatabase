@@ -1,0 +1,36 @@
+name: Publish to npm
+
+# n8n requires verified community nodes to be published via CI with npm
+# provenance, not from a local machine. This workflow does that: push a
+# `vX.Y.Z` tag matching package.json's version to trigger a publish.
+#
+# Prerequisite: add an npm automation token as the repo secret NPM_TOKEN
+# (npmjs.com -> Access Tokens -> Generate New Token -> Automation).
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  id-token: write # required for npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
