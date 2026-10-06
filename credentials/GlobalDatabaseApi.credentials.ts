@@ -13,7 +13,7 @@ export class GlobalDatabaseApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../nodes/icons/globaldatabase.png', dark: 'file:../nodes/icons/globaldatabase.png' };
 
-	documentationUrl = 'https://github.com/global-database/mcp-server';
+	documentationUrl = 'https://github.com/global-database/n8n-nodes-globaldatabase';
 
 	properties: INodeProperties[] = [
 		{
