@@ -24,10 +24,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - run: npm ci
+      # @n8n/node-cli pulls in native deps (isolated-vm) that only the n8n runtime needs;
+      # lint and build are plain JS/TypeScript, so skip install scripts.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run lint
 
       - run: npm run build
 

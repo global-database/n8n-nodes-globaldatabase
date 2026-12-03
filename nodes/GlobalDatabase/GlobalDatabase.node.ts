@@ -176,6 +176,7 @@ export class GlobalDatabase implements INodeType {
 				name: 'email',
 				type: 'string',
 				default: '',
+				placeholder: 'name@email.com',
 				displayOptions: { show: showOnlyForFindCompany },
 				routing: { send: { type: 'body', property: 'email', value: '={{$value || undefined}}' } },
 			},

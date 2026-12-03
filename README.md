@@ -28,9 +28,38 @@ portal. In n8n, create a **Global Database API** credential and paste the key in
 | Get Company Financials | Filed financial statements for a company, by year or full history |
 | KYB / Registry Search | Search official government registries for a company — KYB and compliance checks |
 
+## Example workflows
+
+**Enrich new CRM leads with company data**
+
+1. Trigger: your CRM's "new contact" or "new deal" event (for example HubSpot or Pipedrive).
+2. **Global Database → Find Company by Website**, with the lead's email domain or website.
+3. Write the returned company fields (industry, size, country, registration number) back to the CRM record.
+
+**Supplier KYB check before onboarding**
+
+1. Trigger: a form submission or a new row in a Google Sheet with the supplier's name and country.
+2. **Global Database → KYB / Registry Search**, with the company name and country code.
+3. **IF** no active registry match is found, send the supplier to manual review (Slack or email); otherwise continue onboarding.
+
+**Annual financials snapshot**
+
+1. Trigger: a schedule (for example monthly).
+2. **Global Database → Find Company (By Name or Identifier)** for each company in a watch list.
+3. **Global Database → Get Company Financials**, then store the latest figures in a sheet or database.
+
 ## Compatibility
 
-Tested against n8n's declarative routing node API (`n8nNodesApiVersion: 1`).
+Declarative routing node (`n8nNodesApiVersion: 1`), built in `strict` mode and checked with
+`n8n-node lint`.
+
+## Development
+
+```bash
+npm install
+npm run lint    # n8n-node lint (n8n's community-node ESLint rules)
+npm run build
+```
 
 ## Resources
 
