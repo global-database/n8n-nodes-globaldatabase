@@ -19,13 +19,16 @@
 	"scripts": {
 		"build": "tsc && node scripts/copy-assets.js",
 		"build:watch": "tsc --watch",
-		"lint": "tsc --noEmit"
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"typecheck": "tsc --noEmit"
 	},
 	"files": [
 		"dist"
 	],
 	"n8n": {
 		"n8nNodesApiVersion": 1,
+		"strict": true,
 		"credentials": [
 			"dist/credentials/GlobalDatabaseApi.credentials.js"
 		],
@@ -34,8 +37,10 @@
 		]
 	},
 	"devDependencies": {
-		"typescript": "^5.9.3",
-		"n8n-workflow": "*"
+		"@n8n/node-cli": "^1.4.2",
+		"eslint": "9.39.4",
+		"n8n-workflow": "*",
+		"typescript": "^5.9.3"
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
