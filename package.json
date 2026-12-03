@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-globaldatabase",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n node for Global Database: company profiles, financials, ownership, and KYB/compliance lookups from official government registries across 400+ countries and territories.",
 	"license": "MIT",
 	"homepage": "https://globaldatabase.com/",
