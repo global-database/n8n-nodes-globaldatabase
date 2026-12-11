@@ -48,6 +48,10 @@ portal. In n8n, create a **Global Database API** credential and paste the key in
 2. **Global Database → Find Company (By Name or Identifier)** for each company in a watch list.
 3. **Global Database → Get Company Financials**, then store the latest figures in a sheet or database.
 
+**Ready-made workflow**
+
+[`examples/company-lookups-and-ai-agent.json`](examples/company-lookups-and-ai-agent.json) runs the four operations for one company and adds an AI Agent that uses Global Database as a tool. In n8n: **Workflows → Import from File**, then select your Global Database credential in each Global Database node and add a chat model credential.
+
 ## Compatibility
 
 Declarative routing node (`n8nNodesApiVersion: 1`), built in `strict` mode and checked with
