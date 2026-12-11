@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Query company data with Global Database\n\nLook up companies, their filed financials and official registry records with Global Database (400+ government company registries), and let an AI agent answer company questions with the same data.\n\n### Setup\n1. Install the community node `n8n-nodes-globaldatabase` (Settings > Community Nodes).\n2. Create a **Global Database API** credential with your API key and select it in every Global Database node and tool.\n3. Add an OpenAI credential to **OpenAI Chat Model**, or replace it with another chat model.\n\n### Customize\nChange the website, company name, country code or jurisdiction in the nodes, or feed them from a sheet, CRM or form trigger instead of the manual trigger.",
+        "content": "## Query company data with Global Database\n\nLook up companies, their filed financials and official registry records with Global Database (400+ government company registries), and let an AI agent answer company questions with the same data.\n\n### Setup\n1. Install the community node `n8n-nodes-globaldatabase` (Settings > Community Nodes).\n2. Create a **Global Database API** credential with your API key and select it in every Global Database node and tool.\n3. Add an OpenAI credential to **OpenAI model for the agent**, or replace it with another chat model.\n\n### Customize\nChange the website, company name, country code or jurisdiction in the nodes, or feed them from a sheet, CRM or form trigger instead of the manual trigger.",
         "height": 520,
         "width": 520
       },
@@ -18,7 +18,7 @@
     },
     {
       "parameters": {
-        "content": "### Company lookups\nClick **Test workflow** to run four lookups for Tesco: by website, by name and country, filed financials (using the company ID from the website lookup), and an official registry (KYB) search.",
+        "content": "### Company lookups\nClick **Execute workflow** to run four lookups for Tesco: by website, by name and country, filed financials (using the company ID from the website lookup), and an official registry (KYB) search.",
         "height": 240,
         "width": 1080,
         "color": 4
@@ -124,7 +124,7 @@
       "id": "a1f0c0de-0009-4000-8000-000000000009",
       "name": "Chat with the company agent",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         100,
         460
@@ -135,12 +135,13 @@
       "parameters": {
         "options": {
           "systemMessage": "You answer questions about companies using the Global Database tools. First find the company (name + country code) to get its company ID, then fetch its financials with that ID. Quote figures with the year they refer to."
-        }
+        },
+        "promptType": "auto"
       },
       "id": "a1f0c0de-0011-4000-8000-000000000011",
       "name": "Answer company questions with Global Database",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
+      "typeVersion": 3.1,
       "position": [
         400,
         460
@@ -151,14 +152,15 @@
         "model": {
           "__rl": true,
           "mode": "list",
-          "value": "gpt-4o-mini"
+          "value": "gpt-6.1-terra"
         },
+        "builtInTools": {},
         "options": {}
       },
       "id": "a1f0c0de-0012-4000-8000-000000000012",
       "name": "OpenAI model for the agent",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.2,
+      "typeVersion": 1.3,
       "position": [
         260,
         700
