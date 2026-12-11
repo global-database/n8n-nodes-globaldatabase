@@ -1,0 +1,289 @@
+{
+  "name": "Query company details and financials with Global Database and OpenAI",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Query company data with Global Database\n\nLook up companies, their filed financials and official registry records with Global Database (400+ government company registries), and let an AI agent answer company questions with the same data.\n\n### Setup\n1. Install the community node `n8n-nodes-globaldatabase` (Settings > Community Nodes).\n2. Create a **Global Database API** credential with your API key and select it in every Global Database node and tool.\n3. Add an OpenAI credential to **OpenAI Chat Model**, or replace it with another chat model.\n\n### Customize\nChange the website, company name, country code or jurisdiction in the nodes, or feed them from a sheet, CRM or form trigger instead of the manual trigger.",
+        "height": 520,
+        "width": 520
+      },
+      "id": "a1f0c0de-0001-4000-8000-000000000001",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Company lookups\nClick **Test workflow** to run four lookups for Tesco: by website, by name and country, filed financials (using the company ID from the website lookup), and an official registry (KYB) search.",
+        "height": 240,
+        "width": 1080,
+        "color": 4
+      },
+      "id": "a1f0c0de-0002-4000-8000-000000000002",
+      "name": "Company lookups note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        -420
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1f0c0de-0003-4000-8000-000000000003",
+      "name": "Run the company lookups",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "findCompanyByWebsite",
+        "website": "tesco.com"
+      },
+      "id": "a1f0c0de-0004-4000-8000-000000000004",
+      "name": "Find Tesco by website",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        360,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "companyFinancials",
+        "companyId": "={{ $json.id }}"
+      },
+      "id": "a1f0c0de-0005-4000-8000-000000000005",
+      "name": "Get Tesco filed financials",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "findCompany",
+        "name": "Tesco PLC",
+        "countryCode": "GB"
+      },
+      "id": "a1f0c0de-0006-4000-8000-000000000006",
+      "name": "Find Tesco by name and country",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "kybSearch",
+        "location": "GB",
+        "kybName": "Tesco PLC"
+      },
+      "id": "a1f0c0de-0007-4000-8000-000000000007",
+      "name": "Search the UK registry for Tesco (KYB)",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### AI agent with Global Database tools\nOpen the chat and ask, for example: *What is Tesco PLC's registration number, and what was its latest revenue?*\n\nThe agent finds the company first, then fetches its financials with the returned company ID.",
+        "height": 240,
+        "width": 1080,
+        "color": 5
+      },
+      "id": "a1f0c0de-0008-4000-8000-000000000008",
+      "name": "AI agent note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "a1f0c0de-0009-4000-8000-000000000009",
+      "name": "Chat with the company agent",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        100,
+        460
+      ],
+      "webhookId": "a1f0c0de-0010-4000-8000-000000000010"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You answer questions about companies using the Global Database tools. First find the company (name + country code) to get its company ID, then fetch its financials with that ID. Quote figures with the year they refer to."
+        }
+      },
+      "id": "a1f0c0de-0011-4000-8000-000000000011",
+      "name": "Answer company questions with Global Database",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        400,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "a1f0c0de-0012-4000-8000-000000000012",
+      "name": "OpenAI model for the agent",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Find a company by name and ISO country code. Returns its registration details and company ID.",
+        "operation": "findCompany",
+        "name": "={{ $fromAI('company_name', 'Company name, e.g. Tesco PLC', 'string') }}",
+        "countryCode": "={{ $fromAI('country_code', 'ISO 3166-1 alpha-2 country code, e.g. GB', 'string') }}"
+      },
+      "id": "a1f0c0de-0013-4000-8000-000000000013",
+      "name": "Global Database: Find Company",
+      "type": "n8n-nodes-globaldatabase.globalDatabaseTool",
+      "typeVersion": 1,
+      "position": [
+        460,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get filed financial statements (revenue, profit, assets) for a company ID returned by Find Company.",
+        "operation": "companyFinancials",
+        "companyId": "={{ $fromAI('company_id', 'Company ID returned by Find Company', 'string') }}"
+      },
+      "id": "a1f0c0de-0014-4000-8000-000000000014",
+      "name": "Global Database: Get Financials",
+      "type": "n8n-nodes-globaldatabase.globalDatabaseTool",
+      "typeVersion": 1,
+      "position": [
+        660,
+        700
+      ]
+    }
+  ],
+  "connections": {
+    "Run the company lookups": {
+      "main": [
+        [
+          {
+            "node": "Find Tesco by website",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Find Tesco by name and country",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Tesco by website": {
+      "main": [
+        [
+          {
+            "node": "Get Tesco filed financials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Tesco by name and country": {
+      "main": [
+        [
+          {
+            "node": "Search the UK registry for Tesco (KYB)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat with the company agent": {
+      "main": [
+        [
+          {
+            "node": "Answer company questions with Global Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI model for the agent": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer company questions with Global Database",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global Database: Find Company": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer company questions with Global Database",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Global Database: Get Financials": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer company questions with Global Database",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
