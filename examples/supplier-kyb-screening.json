@@ -1,0 +1,535 @@
+{
+  "name": "Screen new suppliers for KYB risk with Global Database registry data",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Screen suppliers for KYB risk\n\n**Who it's for:** procurement, finance and compliance teams that onboard suppliers and need a quick registry check before the first payment.\n\n**What it does:** every morning (or when you click *Execute workflow*) it takes each supplier in the **Suppliers** data table that hasn't been screened yet, finds it in the official company registry through Global Database, pulls its latest filed accounts and writes back:\n- official name, registration number, registry status and incorporation date\n- latest turnover, profit after tax and the year of those accounts\n- a **risk level** (`Low`, `Review` or `High`) and the **reasons** for it\n\nRows that can't be matched are marked `not_found` with a hint, so nothing silently disappears.\n\n### Setup (5 min)\n1. **Requires** the community node `n8n-nodes-globaldatabase` (tested with 0.1.1 on n8n 3.5.6): **Settings → Community Nodes → Install**. Self-hosted n8n only until the node is verified. Then create a **Global Database API** credential with your API key ([get one](https://www.globaldatabase.com/contact-us)) and select it in every Global Database node.\n2. Run the workflow once. It creates the **Suppliers** data table if it doesn't exist (Overview → Data tables).\n3. Add suppliers to the table: `company_name` and `country_code` (ISO, e.g. `GB`, `DE`), plus `registration_number` if you have it (most reliable match). Leave the other columns empty.\n4. Adjust the rules in **Risk rules** if you want, then activate the workflow.\n\n### Limitations\n- Data tables are found by name. Don't create another table whose name starts with the same word (for example `Suppliers 2025`), or rename the table in every data table node.\n- One registry lookup + one financials lookup per supplier (Global Database credits apply).\n- Small companies may file abbreviated accounts without turnover; they are flagged `Review` for missing figures rather than guessed.\n- This is a screening aid, not a legal KYB decision. Sanctions/PEP screening is not included.",
+        "height": 760,
+        "width": 560
+      },
+      "id": "38e01c39-7b1b-58bb-a9cf-abd7ff8a5e21",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Pick suppliers that still need screening\nCreates the table on first run, then loads rows whose `screening_status` is empty.",
+        "height": 200,
+        "width": 760,
+        "color": 7
+      },
+      "id": "87ef053b-a9f4-5895-9ad8-945bd014fc64",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Look up each supplier\nOne supplier at a time: registry match (by registration number when present, otherwise name + country), then the latest filed accounts.",
+        "height": 200,
+        "width": 980,
+        "color": 7
+      },
+      "id": "2305f40c-3d33-5be6-a34c-a633159bb969",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Score and write back\nRules live in **Risk rules**. Unmatched suppliers and API errors are written back too, with the reason.",
+        "height": 200,
+        "width": 740,
+        "color": 7
+      },
+      "id": "67f692fe-2d6e-5dca-b7b6-b35cb7d66756",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "6be04b87-1647-5a72-9d3c-db6e55039371",
+      "name": "Every morning at 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -200,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "aaf89113-3d24-55c2-9939-ab01dc3a7532",
+      "name": "Screen now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1f347d97-78f1-550c-9822-0a747697d04d",
+              "name": "min_company_age_years",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "c35fb3c2-3919-50e2-bef4-ea1a369e4397",
+              "name": "max_accounts_age_years",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "e25754cb-ca8a-5fe2-b5c3-f3a3db7fa72f",
+              "name": "flag_losses",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a9440fa5-ed93-560f-b106-2b16d315ff1c",
+      "name": "Risk rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        40,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Suppliers",
+        "columns": {
+          "column": [
+            {
+              "name": "company_name",
+              "type": "string"
+            },
+            {
+              "name": "country_code",
+              "type": "string"
+            },
+            {
+              "name": "registration_number",
+              "type": "string"
+            },
+            {
+              "name": "screening_status",
+              "type": "string"
+            },
+            {
+              "name": "risk",
+              "type": "string"
+            },
+            {
+              "name": "reasons",
+              "type": "string"
+            },
+            {
+              "name": "official_name",
+              "type": "string"
+            },
+            {
+              "name": "registry_status",
+              "type": "string"
+            },
+            {
+              "name": "incorporated",
+              "type": "string"
+            },
+            {
+              "name": "accounts_year",
+              "type": "string"
+            },
+            {
+              "name": "turnover",
+              "type": "number"
+            },
+            {
+              "name": "profit_after_tax",
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "gdb_company_id",
+              "type": "string"
+            },
+            {
+              "name": "checked_at",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "dc329770-7bf7-5237-9032-571f548d0471",
+      "name": "Create Suppliers table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Suppliers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "screening_status",
+              "condition": "isEmpty"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "deb1329b-f45d-5e9b-a7ab-46fe903e7c2c",
+      "name": "Get unscreened suppliers",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "fd2aa56f-0eb0-5059-b104-616676063c06",
+      "name": "One supplier at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        700,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "findCompany",
+        "name": "={{ $json.registration_number ? '' : $json.company_name }}",
+        "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
+        "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+      },
+      "id": "601b09f4-fd6f-5f7e-a064-9181e70d23f9",
+      "name": "Find supplier in registry",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        940,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "companyFinancials",
+        "companyId": "={{ $json.id }}"
+      },
+      "id": "6e6061e8-3a59-582c-9736-00fea7664b00",
+      "name": "Get latest filed accounts",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Financials come back keyed by year: { \"2024\": {...}, \"2025\": {...} }.\n// Pick the most recent year that has figures.\nfunction latestAccounts(fin) {\n  if (!fin || typeof fin !== 'object' || fin.error) return null;\n  const years = Object.keys(fin).filter(y => /^\\d{4}$/.test(y)).sort();\n  for (let i = years.length - 1; i >= 0; i--) {\n    const f = fin[years[i]];\n    if (f && (f['Turnover'] != null || f['Profit-after-Tax'] != null || f['Net-Worth'] != null)) {\n      return { year: years[i], ...f };\n    }\n  }\n  return null;\n}\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\n\nconst rules = $('Risk rules').first().json;\nconst row = $('One supplier at a time').first().json;\nconst co = $('Find supplier in registry').first().json;\nif (!co.basic) {\n  return { json: { row_id: row.id, screening_status: 'not_found', risk: 'Review',\n    reasons: 'No registry match: check the name and country code, or add the registration number',\n    official_name: '', registration_number: row.registration_number || '', registry_status: '', incorporated: '',\n    accounts_year: '', turnover: null, profit_after_tax: null, currency: '', gdb_company_id: '' } };\n}\nconst acc = latestAccounts($input.first().json);\nconst b = co.basic || {};\nconst high = [], review = [];\n\nconst status = (b.status || '').trim();\nconst raw = (b.raw_status || '').toLowerCase();\nif (/liquidat|dissolv|struck|insolv|administration|receiver|closed|inactive/.test(raw) || (status && status !== 'Active')) {\n  high.push(`Registry status is \"${b.raw_status || status}\"`);\n}\nif (b.incorporation_date) {\n  const ageYears = (Date.now() - new Date(b.incorporation_date)) / (365.25 * 864e5);\n  if (ageYears < rules.min_company_age_years) review.push(`Incorporated ${b.incorporation_date} (under ${rules.min_company_age_years} years old)`);\n} else {\n  review.push('No incorporation date on file');\n}\nif (!acc) {\n  review.push('No filed accounts found');\n} else {\n  const age = new Date().getFullYear() - Number(acc.year);\n  if (age > rules.max_accounts_age_years) review.push(`Latest accounts are from ${acc.year}`);\n  const netWorth = num(acc['Net-Worth']);\n  if (netWorth !== null && netWorth < 0) high.push(`Negative net worth (${netWorth} ${acc.Currency || ''})`.trim());\n  const pat = num(acc['Profit-after-Tax']);\n  if (rules.flag_losses && pat !== null && pat < 0) review.push(`Loss after tax in ${acc.year}`);\n  if (num(acc['Turnover']) === null) review.push(`No turnover reported for ${acc.year}`);\n}\n\nreturn {\n  json: {\n    row_id: row.id,\n    screening_status: 'done',\n    official_name: b.name || '',\n    registration_number: b.registration_number || row.registration_number || '',\n    registry_status: b.raw_status || status || '',\n    incorporated: b.incorporation_date || '',\n    accounts_year: acc ? String(acc.year) : '',\n    turnover: acc ? num(acc['Turnover']) : null,\n    profit_after_tax: acc ? num(acc['Profit-after-Tax']) : null,\n    currency: acc ? (acc.Currency || '') : '',\n    gdb_company_id: String(co.id || ''),\n    risk: high.length ? 'High' : review.length ? 'Review' : 'Low',\n    reasons: [...high, ...review].join('; ') || 'No issues found',\n  }\n};"
+      },
+      "id": "88c630a7-3674-5664-9bf6-1797c9617ed4",
+      "name": "Score supplier risk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Suppliers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "screening_status": "={{ $json.screening_status }}",
+            "risk": "={{ $json.risk }}",
+            "reasons": "={{ $json.reasons }}",
+            "official_name": "={{ $json.official_name }}",
+            "registration_number": "={{ $json.registration_number }}",
+            "registry_status": "={{ $json.registry_status }}",
+            "incorporated": "={{ $json.incorporated }}",
+            "accounts_year": "={{ $json.accounts_year }}",
+            "turnover": "={{ $json.turnover }}",
+            "profit_after_tax": "={{ $json.profit_after_tax }}",
+            "currency": "={{ $json.currency }}",
+            "gdb_company_id": "={{ $json.gdb_company_id }}",
+            "checked_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "dbb6e695-323c-5617-aa76-45252a18fcd3",
+      "name": "Save screening result",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Suppliers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('One supplier at a time').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "screening_status": "not_found",
+            "risk": "Review",
+            "reasons": "={{ ($json.error || 'Lookup failed').toString().includes('could not be found') ? 'No registry match: check the name and country code, or add the registration number' : 'Lookup error: ' + $json.error }}",
+            "checked_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "27633877-51a0-54b7-b3fe-7bfd55544452",
+      "name": "Mark supplier as not found",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning at 7:00": {
+      "main": [
+        [
+          {
+            "node": "Risk rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen now": {
+      "main": [
+        [
+          {
+            "node": "Risk rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk rules": {
+      "main": [
+        [
+          {
+            "node": "Create Suppliers table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Suppliers table if missing": {
+      "main": [
+        [
+          {
+            "node": "Get unscreened suppliers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get unscreened suppliers": {
+      "main": [
+        [
+          {
+            "node": "One supplier at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One supplier at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find supplier in registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find supplier in registry": {
+      "main": [
+        [
+          {
+            "node": "Get latest filed accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark supplier as not found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get latest filed accounts": {
+      "main": [
+        [
+          {
+            "node": "Score supplier risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score supplier risk": {
+      "main": [
+        [
+          {
+            "node": "Save screening result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save screening result": {
+      "main": [
+        [
+          {
+            "node": "One supplier at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark supplier as not found": {
+      "main": [
+        [
+          {
+            "node": "One supplier at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

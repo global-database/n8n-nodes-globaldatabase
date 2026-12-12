@@ -1,0 +1,635 @@
+{
+  "name": "Monitor customers and suppliers for registry and financial changes with Global Database",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly watchlist: registry and financial changes\n\n**Who it's for:** credit control, account management and procurement teams who need to know when a customer or supplier changes status (liquidation, dissolution…), files new accounts, or reports a big revenue drop.\n\n**What it does:** every Monday at 8:00 it re-checks each company in the **Watchlist** data table against the official registry and its latest filed accounts, compares with what it saw last time and:\n- logs every change in **Change log** (company, what changed, before → after)\n- updates the baseline in **Watchlist**\n\nThe first check of a company only records the baseline; changes are reported from the second run on.\n\n### Setup (5 min)\n1. **Requires** the community node `n8n-nodes-globaldatabase` (tested with 0.1.1 on n8n 3.5.6): **Settings → Community Nodes → Install**. Self-hosted n8n only until the node is verified. Then create a **Global Database API** credential with your API key ([get one](https://www.globaldatabase.com/contact-us)) and select it in every Global Database node.\n2. Run once to create both data tables.\n3. Add companies to **Watchlist**: `company_name` + `country_code`, or better `registration_number` + `country_code`.\n4. Set the revenue-drop threshold in **Change rules** and activate the workflow.\n\n### Customize\nAdd a Slack, Teams or email node after **Log change** to alert the account owner, or put an `owner_email` column in the watchlist and route by it.\n\n### Limitations\n- Data tables are found by name. Don't create another table whose name starts with the same word (for example `Watchlist 2025`), or rename the table in every data table node.\n- Two Global Database lookups per company per run. Registry status and accounts are only as fresh as the registry's own updates.",
+        "height": 780,
+        "width": 600
+      },
+      "id": "f6c17e0e-6de6-5175-a1c8-130568a0b547",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Load the watchlist\nCreates both tables on first run.",
+        "height": 200,
+        "width": 920,
+        "color": 7
+      },
+      "id": "b1c1f238-b319-5642-b8b5-68e006d2f62c",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Re-check each company\nRegistry status and latest filed accounts.",
+        "height": 200,
+        "width": 720,
+        "color": 7
+      },
+      "id": "3d8998b0-1dc4-5424-b26f-72777469e867",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Compare, log and update\nOnly real differences are logged.",
+        "height": 200,
+        "width": 960,
+        "color": 7
+      },
+      "id": "4e8101e8-bb05-5bc4-9342-4b4b9b23848c",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "c98bd0f4-4360-5cad-9ab4-f106cf1a1fb9",
+      "name": "Every Monday at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "45fd1a42-b2c7-54fb-9e34-676a07b6a561",
+      "name": "Check now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3811ed04-0bfa-535f-94f5-84d6f6a27435",
+              "name": "revenue_drop_percent",
+              "value": 20,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f4a3b88-df04-503c-a66f-36853b9e8195",
+      "name": "Change rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -20,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Watchlist",
+        "columns": {
+          "column": [
+            {
+              "name": "company_name",
+              "type": "string"
+            },
+            {
+              "name": "country_code",
+              "type": "string"
+            },
+            {
+              "name": "registration_number",
+              "type": "string"
+            },
+            {
+              "name": "official_name",
+              "type": "string"
+            },
+            {
+              "name": "last_status",
+              "type": "string"
+            },
+            {
+              "name": "last_accounts_year",
+              "type": "string"
+            },
+            {
+              "name": "last_turnover",
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "last_checked",
+              "type": "date"
+            },
+            {
+              "name": "last_change",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "43193c7c-8dc2-53a4-b52f-f4418102dd18",
+      "name": "Create Watchlist table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Change log",
+        "columns": {
+          "column": [
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "registration_number",
+              "type": "string"
+            },
+            {
+              "name": "change",
+              "type": "string"
+            },
+            {
+              "name": "before",
+              "type": "string"
+            },
+            {
+              "name": "after",
+              "type": "string"
+            },
+            {
+              "name": "detected_at",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "24b57f3b-dae5-58d3-a90b-410e2a622913",
+      "name": "Create changes table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        420,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        },
+        "returnAll": true
+      },
+      "id": "f196a46f-c37a-59a1-a165-e1ad925aeac8",
+      "name": "Get watchlist",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8f186b53-008d-5601-9125-f00ecc6cdf6c",
+      "name": "One company at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "findCompany",
+        "name": "={{ $json.registration_number ? '' : $json.company_name }}",
+        "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
+        "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+      },
+      "id": "9b6d1311-9b64-5ace-8584-04ed9d143c01",
+      "name": "Find company in registry",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        80
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "companyFinancials",
+        "companyId": "={{ $json.id }}"
+      },
+      "id": "65b922f0-be73-55ab-aa75-42fa446bad02",
+      "name": "Get latest filed accounts",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Financials come back keyed by year: { \"2024\": {...}, \"2025\": {...} }.\n// Pick the most recent year that has figures.\nfunction latestAccounts(fin) {\n  if (!fin || typeof fin !== 'object' || fin.error) return null;\n  const years = Object.keys(fin).filter(y => /^\\d{4}$/.test(y)).sort();\n  for (let i = years.length - 1; i >= 0; i--) {\n    const f = fin[years[i]];\n    if (f && (f['Turnover'] != null || f['Profit-after-Tax'] != null || f['Net-Worth'] != null)) {\n      return { year: years[i], ...f };\n    }\n  }\n  return null;\n}\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\n\nconst rules = $('Change rules').first().json;\nconst row = $('One company at a time').first().json;\nconst co = $('Find company in registry').first().json;\nif (!co.basic) {\n  return [{ json: { row_id: row.id, company: row.official_name || row.company_name || '', registration_number: row.registration_number || '',\n    status: row.last_status || '', year: row.last_accounts_year || '', turnover: row.last_turnover ?? null, currency: row.currency || '',\n    first_check: !row.last_checked, changes: [], summary: 'No registry match: check name, country code or registration number' } }];\n}\nconst acc = latestAccounts($input.first().json);\nconst b = co.basic || {};\nconst now = {\n  status: b.raw_status || b.status || '',\n  year: acc ? String(acc.year) : '',\n  turnover: acc ? num(acc['Turnover']) : null,\n  currency: acc ? (acc.Currency || '') : '',\n};\nconst firstCheck = !row.last_checked;\nconst changes = [];\nif (!firstCheck) {\n  if ((row.last_status || '') !== now.status) changes.push({ change: 'Registry status changed', before: row.last_status || '(none)', after: now.status || '(none)' });\n  if (now.year && (row.last_accounts_year || '') !== now.year) changes.push({ change: 'New accounts filed', before: row.last_accounts_year || '(none)', after: now.year });\n  const prev = num(row.last_turnover);\n  if (prev && now.turnover !== null && now.turnover < prev * (1 - rules.revenue_drop_percent / 100)) {\n    changes.push({ change: `Turnover down more than ${rules.revenue_drop_percent}%`, before: `${prev} ${row.currency || ''}`.trim(), after: `${now.turnover} ${now.currency}`.trim() });\n  }\n}\nreturn [{ json: {\n  row_id: row.id,\n  company: b.name || row.company_name || '',\n  registration_number: b.registration_number || row.registration_number || '',\n  ...now,\n  first_check: firstCheck,\n  changes,\n  summary: firstCheck ? 'Baseline recorded' : (changes.length ? changes.map(c => c.change).join('; ') : 'No change'),\n}}];"
+      },
+      "id": "5e4e5b4c-1545-5a31-84b9-69b5692bcb36",
+      "name": "Compare with last check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.row_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "official_name": "={{ $json.company }}",
+            "registration_number": "={{ $json.registration_number }}",
+            "last_status": "={{ $json.status }}",
+            "last_accounts_year": "={{ $json.year }}",
+            "last_turnover": "={{ $json.turnover }}",
+            "currency": "={{ $json.currency }}",
+            "last_checked": "={{ $now.toISO() }}",
+            "last_change": "={{ $json.summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0ef2d4d1-94bd-5d97-b52c-65e905b8e5b9",
+      "name": "Update baseline",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1740,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst c = $('Compare with last check').first().json;\nreturn c.changes.map(ch => ({ json: { company: c.company, registration_number: c.registration_number, ...ch } }));"
+      },
+      "id": "9846d3b8-3345-5e35-a836-2317256c8d51",
+      "name": "One item per change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        -120
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Change log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "company": "={{ $json.company }}",
+            "registration_number": "={{ $json.registration_number }}",
+            "change": "={{ $json.change }}",
+            "before": "={{ $json.before }}",
+            "after": "={{ $json.after }}",
+            "detected_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2c47cc8a-500e-5318-82af-9da0807d5822",
+      "name": "Log change",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2180,
+        -120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1893995-c777-5f6b-897a-4d762c5bf272",
+      "name": "Next company",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Watchlist"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('One company at a time').first().json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "last_checked": "={{ $now.toISO() }}",
+            "last_change": "={{ ($json.error || '').toString().includes('could not be found') ? 'No registry match: check name, country code or registration number' : 'Lookup error: ' + $json.error }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bf81f414-e250-5efc-86a1-472227b34974",
+      "name": "Note lookup problem",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Change rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check now": {
+      "main": [
+        [
+          {
+            "node": "Change rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change rules": {
+      "main": [
+        [
+          {
+            "node": "Create Watchlist table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Watchlist table if missing": {
+      "main": [
+        [
+          {
+            "node": "Create changes table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create changes table if missing": {
+      "main": [
+        [
+          {
+            "node": "Get watchlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get watchlist": {
+      "main": [
+        [
+          {
+            "node": "One company at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One company at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find company in registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find company in registry": {
+      "main": [
+        [
+          {
+            "node": "Get latest filed accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note lookup problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get latest filed accounts": {
+      "main": [
+        [
+          {
+            "node": "Compare with last check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with last check": {
+      "main": [
+        [
+          {
+            "node": "Update baseline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update baseline": {
+      "main": [
+        [
+          {
+            "node": "One item per change",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Next company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per change": {
+      "main": [
+        [
+          {
+            "node": "Log change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next company": {
+      "main": [
+        [
+          {
+            "node": "One company at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note lookup problem": {
+      "main": [
+        [
+          {
+            "node": "One company at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
