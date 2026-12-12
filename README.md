@@ -30,27 +30,14 @@ portal. In n8n, create a **Global Database API** credential and paste the key in
 
 ## Example workflows
 
-**Enrich new CRM leads with company data**
+Ready-to-import workflows in [`examples/`](examples/). In n8n: **Workflows → Import from File**, then select your Global Database credential in each Global Database node. Each workflow has an overview note with setup steps and limitations. All were tested on n8n 3.5.6 with this package at 0.1.1, and store their data in n8n **Data tables**, so they need no other account.
 
-1. Trigger: your CRM's "new contact" or "new deal" event (for example HubSpot or Pipedrive).
-2. **Global Database → Find Company by Website**, with the lead's email domain or website.
-3. Write the returned company fields (industry, size, country, registration number) back to the CRM record.
-
-**Supplier KYB check before onboarding**
-
-1. Trigger: a form submission or a new row in a Google Sheet with the supplier's name and country.
-2. **Global Database → KYB / Registry Search**, with the company name and country code.
-3. **IF** no active registry match is found, send the supplier to manual review (Slack or email); otherwise continue onboarding.
-
-**Annual financials snapshot**
-
-1. Trigger: a schedule (for example monthly).
-2. **Global Database → Find Company (By Name or Identifier)** for each company in a watch list.
-3. **Global Database → Get Company Financials**, then store the latest figures in a sheet or database.
-
-**Ready-made workflow**
-
-[`examples/company-lookups-and-ai-agent.json`](examples/company-lookups-and-ai-agent.json) runs the four operations for one company and adds an AI Agent that uses Global Database as a tool. In n8n: **Workflows → Import from File**, then select your Global Database credential in each Global Database node and add a chat model credential.
+| Workflow | Problem it solves | |
+|---|---|---|
+| [Screen suppliers for KYB risk](examples/supplier-kyb-screening.json) | Procurement and compliance: checks each new supplier against the official registry and its latest filed accounts, and writes back a `Low` / `Review` / `High` risk level with the reasons (liquidation, young company, stale accounts, losses, negative net worth). Unmatched suppliers are flagged, not dropped. | [image](examples/images/supplier-kyb-screening.png) |
+| [Qualify inbound B2B leads](examples/lead-qualification.json) | Sales: a hosted form collects demo requests; the company is found from the website or work email, sized by employees and filed turnover, and stored as `Qualified`, `Nurture` or `Manual review`. Personal email addresses are handled. | [image](examples/images/lead-qualification.png) |
+| [Weekly watchlist of registry and financial changes](examples/watchlist-change-monitor.json) | Credit control and account management: re-checks customers and suppliers every week and logs status changes, newly filed accounts and large revenue drops. | [image](examples/images/watchlist-change-monitor.png) |
+| [Company lookups and AI agent](examples/company-lookups-and-ai-agent.json) | Getting started: runs the four operations for one company and adds an AI Agent that uses Global Database as a tool (needs a chat model credential). | |
 
 ## Compatibility
 

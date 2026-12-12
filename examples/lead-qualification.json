@@ -1,0 +1,570 @@
+{
+  "name": "Qualify inbound B2B leads by company size and revenue with Global Database",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Qualify inbound B2B leads\n\n**Who it's for:** sales and marketing teams that get demo or contact requests and want to know, before anyone calls back, whether the company behind the request fits their ideal customer profile.\n\n**What it does:** a hosted n8n form collects the request. The workflow works out the company domain (from the website, or from the work email), finds the company through Global Database, reads its employee count and latest filed turnover, and stores the lead in the **Leads** data table with a tier:\n- `Qualified`: meets your employee **or** turnover threshold\n- `Nurture`: real company, below both thresholds\n- `Manual review`: personal email with no website, or no company match\n\n### Setup (5 min)\n1. **Requires** the community node `n8n-nodes-globaldatabase` (tested with 0.1.1 on n8n 3.5.6): **Settings → Community Nodes → Install**. Self-hosted n8n only until the node is verified. Then create a **Global Database API** credential with your API key ([get one](https://www.globaldatabase.com/contact-us)) and select it in every Global Database node.\n2. Set your thresholds in **Qualification rules** (employees, turnover and its currency).\n3. Activate the workflow and share the form's **Production URL** (open the form trigger to copy it), or embed it on your site.\n4. The **Leads** data table is created on the first submission.\n\n### Customize\nReplace the form with your website's webhook, HubSpot or Typeform trigger: the rest only needs `email` and, optionally, `website`. Add an IF on `tier` plus a Slack or email node after **Save lead** to alert the sales team about qualified leads.\n\n### Limitations\n- Data tables are found by name. Don't create another table whose name starts with the same word (for example `Leads 2025`), or rename the table in every data table node.\n- Turnover is compared in the currency the company reports in; set the rule currency to match your main market. Up to two Global Database lookups per lead.",
+        "height": 800,
+        "width": 600
+      },
+      "id": "82c57f92-facc-548d-82e6-d91dfbcbcee5",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Capture the request and find the domain\nPersonal email providers (gmail.com, outlook.com…) are not treated as company domains.",
+        "height": 200,
+        "width": 700,
+        "color": 7
+      },
+      "id": "ed53c18d-6190-5870-b12b-5fc9ab28bd91",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Enrich and score\nCompany match by domain, then the latest filed accounts.",
+        "height": 200,
+        "width": 760,
+        "color": 7
+      },
+      "id": "49106eca-c05d-50c9-b0e4-00ccf1dfa3f0",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Store the lead\nEvery request lands in the table, including the ones that need a human.",
+        "height": 200,
+        "width": 520,
+        "color": 7
+      },
+      "id": "31dd42d1-8c48-523d-807c-51b4567e5ed0",
+      "name": "Section 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Request a demo",
+        "formDescription": "Tell us about you and your company. We'll get back to you within one business day.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Work email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company website",
+              "placeholder": "example.com"
+            },
+            {
+              "fieldLabel": "What do you need?",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "path": "request-a-demo",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! We'll be in touch shortly."
+            }
+          }
+        }
+      },
+      "id": "86ff3047-cd3d-51dc-a5c7-0ecabfa95aa1",
+      "name": "Lead form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        0
+      ],
+      "webhookId": "6f1decea-727b-5a51-b931-8953d7becfc1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c6b572e-9118-5284-8de5-bee1b66916e1",
+              "name": "min_employees",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "9fcae482-2f62-5614-8077-9362d331483b",
+              "name": "min_turnover",
+              "value": 5000000,
+              "type": "number"
+            },
+            {
+              "id": "d4f60c8d-9c38-50b3-98fc-eccc96b34285",
+              "name": "turnover_currency",
+              "value": "GBP",
+              "type": "string"
+            },
+            {
+              "id": "347298d8-a6b7-59f8-a25f-8b4a7de8e332",
+              "name": "personal_email_domains",
+              "value": "gmail.com,googlemail.com,outlook.com,hotmail.com,live.com,yahoo.com,icloud.com,me.com,aol.com,proton.me,protonmail.com,gmx.com,mail.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6232ff7e-02e1-5908-8aee-c3a18c71b41a",
+      "name": "Qualification rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -20,
+        0
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rules = $('Qualification rules').first().json;\nconst lead = $('Lead form').first().json;\nconst personal = new Set(rules.personal_email_domains.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));\nconst clean = s => (s || '').toString().trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst email = (lead['Work email'] || '').trim();\nconst emailDomain = clean(email.split('@')[1]);\nconst site = clean(lead['Company website']);\nlet domain = site || (personal.has(emailDomain) ? '' : emailDomain);\nreturn [{ json: {\n  name: lead['Full name'] || '', email, need: lead['What do you need?'] || '',\n  domain, submitted_at: lead.submittedAt || new Date().toISOString(),\n}}];"
+      },
+      "id": "50a7c4bd-4569-56e4-acc4-2236a5fb9d89",
+      "name": "Work out company domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2daee531-1fb3-5de8-876c-b5c25eba4581",
+              "leftValue": "={{ $json.domain }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5c32192-0339-530c-bc3a-71394f181b8c",
+      "name": "Has a company domain?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "findCompanyByWebsite",
+        "website": "={{ $json.domain }}"
+      },
+      "id": "ba4684a9-addb-55eb-99ba-971c06f1d618",
+      "name": "Find company by domain",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -60
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "companyFinancials",
+        "companyId": "={{ $json.id }}"
+      },
+      "id": "f00734c9-11fd-512d-a1bd-53fe6a9d2494",
+      "name": "Get latest filed accounts",
+      "type": "n8n-nodes-globaldatabase.globalDatabase",
+      "typeVersion": 1,
+      "position": [
+        860,
+        -120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Financials come back keyed by year: { \"2024\": {...}, \"2025\": {...} }.\n// Pick the most recent year that has figures.\nfunction latestAccounts(fin) {\n  if (!fin || typeof fin !== 'object' || fin.error) return null;\n  const years = Object.keys(fin).filter(y => /^\\d{4}$/.test(y)).sort();\n  for (let i = years.length - 1; i >= 0; i--) {\n    const f = fin[years[i]];\n    if (f && (f['Turnover'] != null || f['Profit-after-Tax'] != null || f['Net-Worth'] != null)) {\n      return { year: years[i], ...f };\n    }\n  }\n  return null;\n}\nconst num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);\n\nconst rules = $('Qualification rules').first().json;\nconst lead = $('Work out company domain').first().json;\nconst co = $('Find company by domain').first().json;\n// An unknown domain can come back as a bare placeholder without company details.\nif (!co.basic) {\n  return [{ json: { ...lead, tier: 'Manual review', reason: `No company found for ${lead.domain}`, company: '', country: '',\n    industry: '', employees: null, turnover: null, currency: '', registration_number: '', gdb_company_id: '' } }];\n}\nconst acc = latestAccounts($input.first().json);\nconst b = co.basic || {};\nconst employees =num(co.size && co.size.size) ?? (acc ? num(acc['Employee-Numbers']) : null);\nconst turnover = acc ? num(acc['Turnover']) : null;\nconst currency = acc ? (acc.Currency || '') : '';\nconst why = [];\nif (employees !== null && employees >= rules.min_employees) why.push(`${employees} employees`);\nif (turnover !== null && currency === rules.turnover_currency && turnover >= rules.min_turnover) why.push(`turnover ${turnover} ${currency} (${acc.year})`);\nconst active = !b.status || b.status === 'Active';\nlet tier = why.length && active ? 'Qualified' : 'Nurture';\nlet reason = why.length ? why.join(', ') : 'Below employee and turnover thresholds';\nif (!active) reason = `Registry status: ${b.raw_status || b.status}`;\nif (employees === null && turnover === null) { tier = 'Manual review'; reason = 'Company found, but no size or turnover on file'; }\nreturn [{ json: { ...lead, tier, reason, company: b.name || '', country: (co.address || {}).country_code || '',\n  industry: ((b.global_activities || [])[0] || {}).value || '', employees, turnover, currency,\n  registration_number: b.registration_number || '', gdb_company_id: String(co.id || '') } }];"
+      },
+      "id": "504cca7b-3643-5c6e-a124-8d1a3b2e2b8c",
+      "name": "Score the lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a783fd2-0ae3-526e-bcc8-c875d45ccbf1",
+              "name": "name",
+              "value": "={{ $('Work out company domain').first().json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "8d4de321-44ca-57cf-a9d3-594ae32c6670",
+              "name": "email",
+              "value": "={{ $('Work out company domain').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "148f9c1f-021a-53aa-a87f-c11eb0a3657f",
+              "name": "need",
+              "value": "={{ $('Work out company domain').first().json.need }}",
+              "type": "string"
+            },
+            {
+              "id": "9ecb9ca4-480c-5612-b108-40645166e641",
+              "name": "domain",
+              "value": "={{ $('Work out company domain').first().json.domain }}",
+              "type": "string"
+            },
+            {
+              "id": "967bd96f-9e12-52dc-ab6b-f07c684d2395",
+              "name": "submitted_at",
+              "value": "={{ $('Work out company domain').first().json.submitted_at }}",
+              "type": "string"
+            },
+            {
+              "id": "fc3e3f2d-e359-5636-a6d0-a3bfb1f3e0d5",
+              "name": "tier",
+              "value": "Manual review",
+              "type": "string"
+            },
+            {
+              "id": "298a9c2d-49db-5bfd-8096-bf785fcb1a3a",
+              "name": "reason",
+              "value": "={{ $('Work out company domain').first().json.domain ? 'No company found for ' + $('Work out company domain').first().json.domain : 'Personal email and no company website' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "db9d484b-f1b0-5c40-91ae-f5387b64ab8d",
+      "name": "Needs a human",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        860,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Leads",
+        "columns": {
+          "column": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "need",
+              "type": "string"
+            },
+            {
+              "name": "domain",
+              "type": "string"
+            },
+            {
+              "name": "tier",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "country",
+              "type": "string"
+            },
+            {
+              "name": "industry",
+              "type": "string"
+            },
+            {
+              "name": "employees",
+              "type": "number"
+            },
+            {
+              "name": "turnover",
+              "type": "number"
+            },
+            {
+              "name": "currency",
+              "type": "string"
+            },
+            {
+              "name": "registration_number",
+              "type": "string"
+            },
+            {
+              "name": "gdb_company_id",
+              "type": "string"
+            },
+            {
+              "name": "submitted_at",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "c91b33ef-6af8-5ac1-9f3c-187533a82d4d",
+      "name": "Create Leads table if missing",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $('Merge lead').first().json.name ?? '' }}",
+            "email": "={{ $('Merge lead').first().json.email ?? '' }}",
+            "need": "={{ $('Merge lead').first().json.need ?? '' }}",
+            "domain": "={{ $('Merge lead').first().json.domain ?? '' }}",
+            "tier": "={{ $('Merge lead').first().json.tier ?? '' }}",
+            "reason": "={{ $('Merge lead').first().json.reason ?? '' }}",
+            "company": "={{ $('Merge lead').first().json.company ?? '' }}",
+            "country": "={{ $('Merge lead').first().json.country ?? '' }}",
+            "industry": "={{ $('Merge lead').first().json.industry ?? '' }}",
+            "employees": "={{ $('Merge lead').first().json.employees ?? null }}",
+            "turnover": "={{ $('Merge lead').first().json.turnover ?? null }}",
+            "currency": "={{ $('Merge lead').first().json.currency ?? '' }}",
+            "registration_number": "={{ $('Merge lead').first().json.registration_number ?? '' }}",
+            "gdb_company_id": "={{ $('Merge lead').first().json.gdb_company_id ?? '' }}",
+            "submitted_at": "={{ $('Merge lead').first().json.submitted_at ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "064577e9-cd4f-5a1a-aefa-49174d2b82f3",
+      "name": "Save lead",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5ae2c0a0-aae6-5951-95de-7e55fa660286",
+      "name": "Merge lead",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Lead form": {
+      "main": [
+        [
+          {
+            "node": "Qualification rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualification rules": {
+      "main": [
+        [
+          {
+            "node": "Work out company domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work out company domain": {
+      "main": [
+        [
+          {
+            "node": "Has a company domain?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a company domain?": {
+      "main": [
+        [
+          {
+            "node": "Find company by domain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs a human",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find company by domain": {
+      "main": [
+        [
+          {
+            "node": "Get latest filed accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs a human",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get latest filed accounts": {
+      "main": [
+        [
+          {
+            "node": "Score the lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score the lead": {
+      "main": [
+        [
+          {
+            "node": "Merge lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a human": {
+      "main": [
+        [
+          {
+            "node": "Merge lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge lead": {
+      "main": [
+        [
+          {
+            "node": "Create Leads table if missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Leads table if missing": {
+      "main": [
+        [
+          {
+            "node": "Save lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
