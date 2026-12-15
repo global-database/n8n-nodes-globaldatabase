@@ -74,8 +74,10 @@
     {
       "parameters": {
         "operation": "findCompany",
-        "name": "Tesco PLC",
-        "countryCode": "GB"
+        "identifiers": {
+          "name": "Tesco PLC",
+          "countryCode": "GB"
+        }
       },
       "id": "a1f0c0de-0006-4000-8000-000000000006",
       "name": "Find Tesco by name and country",
@@ -90,7 +92,9 @@
       "parameters": {
         "operation": "kybSearch",
         "location": "GB",
-        "kybName": "Tesco PLC"
+        "additionalFields": {
+          "name": "Tesco PLC"
+        }
       },
       "id": "a1f0c0de-0007-4000-8000-000000000007",
       "name": "Search the UK registry for Tesco (KYB)",
