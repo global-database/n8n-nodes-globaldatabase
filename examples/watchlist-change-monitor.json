@@ -268,9 +268,11 @@
     {
       "parameters": {
         "operation": "findCompany",
-        "name": "={{ $json.registration_number ? '' : $json.company_name }}",
-        "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
-        "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+        "identifiers": {
+          "name": "={{ $json.registration_number ? '' : $json.company_name }}",
+          "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
+          "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+        }
       },
       "id": "9b6d1311-9b64-5ace-8584-04ed9d143c01",
       "name": "Find company in registry",

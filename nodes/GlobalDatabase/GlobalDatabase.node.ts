@@ -111,84 +111,89 @@ export class GlobalDatabase implements INodeType {
 
 			// --- Find Company (by name or identifier) ---
 			{
-				displayName: 'Company Name',
-				name: 'name',
-				type: 'string',
-				default: '',
+				displayName: 'Identifiers',
+				name: 'identifiers',
+				type: 'collection',
+				placeholder: 'Add Identifier',
+				default: {},
+				description: 'Add at least one. More identifiers give a more precise match.',
 				displayOptions: { show: showOnlyForFindCompany },
-				routing: { send: { type: 'body', property: 'name', value: '={{$value || undefined}}' } },
-			},
-			{
-				displayName: 'Country Code',
-				name: 'countryCode',
-				type: 'string',
-				default: '',
-				description: 'ISO 3166-1 alpha-2, e.g. GB',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: {
-					send: { type: 'body', property: 'country_code', value: '={{$value || undefined}}' },
-				},
-			},
-			{
-				displayName: 'Registration Number',
-				name: 'registrationNumber',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: {
-					send: {
-						type: 'body',
-						property: 'registration_number',
-						value: '={{$value || undefined}}',
+				options: [
+					{
+						displayName: 'Company Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'name', value: '={{$value || undefined}}' },
+						},
 					},
-				},
-			},
-			{
-				displayName: 'VAT Number',
-				name: 'vatNumber',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: {
-					send: { type: 'body', property: 'vat_number', value: '={{$value || undefined}}' },
-				},
-			},
-			{
-				displayName: 'Stock Ticker',
-				name: 'ticker',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: { send: { type: 'body', property: 'ticker', value: '={{$value || undefined}}' } },
-			},
-			{
-				displayName: 'Website',
-				name: 'website',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: {
-					send: { type: 'body', property: 'website', value: '={{$value || undefined}}' },
-				},
-			},
-			{
-				displayName: 'Email',
-				name: 'email',
-				type: 'string',
-				default: '',
-				placeholder: 'name@email.com',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: { send: { type: 'body', property: 'email', value: '={{$value || undefined}}' } },
-			},
-			{
-				displayName: 'LinkedIn URL',
-				name: 'linkedin',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForFindCompany },
-				routing: {
-					send: { type: 'body', property: 'linkedin', value: '={{$value || undefined}}' },
-				},
+					{
+						displayName: 'Country Code',
+						name: 'countryCode',
+						type: 'string',
+						default: '',
+						description: 'ISO 3166-1 alpha-2, e.g. GB',
+						routing: {
+							send: { type: 'body', property: 'country_code', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'Email',
+						name: 'email',
+						type: 'string',
+						default: '',
+						placeholder: 'name@email.com',
+						routing: {
+							send: { type: 'body', property: 'email', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'LinkedIn URL',
+						name: 'linkedin',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'linkedin', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'Registration Number',
+						name: 'registrationNumber',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'registration_number', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'Stock Ticker',
+						name: 'ticker',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'ticker', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'VAT Number',
+						name: 'vatNumber',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'vat_number', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'Website',
+						name: 'website',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'website', value: '={{$value || undefined}}' },
+						},
+					},
+				],
 			},
 
 			// --- Get Company Financials ---
@@ -202,15 +207,24 @@ export class GlobalDatabase implements INodeType {
 				displayOptions: { show: showOnlyForFinancials },
 			},
 			{
-				displayName: 'Year',
-				name: 'year',
-				type: 'number',
-				default: 0,
-				description: 'Leave at 0 for every year on file',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: { show: showOnlyForFinancials },
-				routing: {
-					send: { type: 'query', property: 'year', value: '={{$value || undefined}}' },
-				},
+				options: [
+					{
+						displayName: 'Year',
+						name: 'year',
+						type: 'number',
+						default: 2025,
+						description: 'Financial year to return. Leave unset for every year on file.',
+						routing: {
+							send: { type: 'query', property: 'year', value: '={{$value || undefined}}' },
+						},
+					},
+				],
 			},
 
 			// --- KYB / Registry Search ---
@@ -225,44 +239,51 @@ export class GlobalDatabase implements INodeType {
 				routing: { send: { type: 'body', property: 'location' } },
 			},
 			{
-				displayName: 'Company Name',
-				name: 'kybName',
-				type: 'string',
-				default: '',
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				description: 'Add at least one identifier to search for',
 				displayOptions: { show: showOnlyForKyb },
-				routing: { send: { type: 'body', property: 'name', value: '={{$value || undefined}}' } },
-			},
-			{
-				displayName: 'Registration Number',
-				name: 'kybRegistrationNumber',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForKyb },
-				routing: {
-					send: {
-						type: 'body',
-						property: 'registration_number',
-						value: '={{$value || undefined}}',
+				options: [
+					{
+						displayName: 'Company Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'name', value: '={{$value || undefined}}' },
+						},
 					},
-				},
-			},
-			{
-				displayName: 'VAT Number',
-				name: 'kybVatNumber',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForKyb },
-				routing: {
-					send: { type: 'body', property: 'vat_number', value: '={{$value || undefined}}' },
-				},
-			},
-			{
-				displayName: 'Stock Ticker',
-				name: 'kybTicker',
-				type: 'string',
-				default: '',
-				displayOptions: { show: showOnlyForKyb },
-				routing: { send: { type: 'body', property: 'ticker', value: '={{$value || undefined}}' } },
+					{
+						displayName: 'Registration Number',
+						name: 'registrationNumber',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'registration_number', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'Stock Ticker',
+						name: 'ticker',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'ticker', value: '={{$value || undefined}}' },
+						},
+					},
+					{
+						displayName: 'VAT Number',
+						name: 'vatNumber',
+						type: 'string',
+						default: '',
+						routing: {
+							send: { type: 'body', property: 'vat_number', value: '={{$value || undefined}}' },
+						},
+					},
+				],
 			},
 		],
 	};

@@ -259,9 +259,11 @@
     {
       "parameters": {
         "operation": "findCompany",
-        "name": "={{ $json.registration_number ? '' : $json.company_name }}",
-        "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
-        "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+        "identifiers": {
+          "name": "={{ $json.registration_number ? '' : $json.company_name }}",
+          "countryCode": "={{ ($json.country_code || '').trim().toUpperCase() }}",
+          "registrationNumber": "={{ ($json.registration_number || '').trim() }}"
+        }
       },
       "id": "601b09f4-fd6f-5f7e-a064-9181e70d23f9",
       "name": "Find supplier in registry",
