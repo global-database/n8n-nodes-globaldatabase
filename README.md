@@ -1,8 +1,8 @@
 # n8n-nodes-globaldatabase
 
-n8n community node for [Global Database](https://globaldatabase.com/): company profiles,
-financials, ownership, and KYB/compliance lookups from official government registries across
-400+ countries and territories.
+n8n community node for [Global Database](https://globaldatabase.com/): find companies by
+website, name or registration number, get their filed financials, and search official
+government registries for KYB checks across 400+ countries and territories.
 
 This node wraps `https://api.globaldatabase.com/v2`. Global Database also runs a remote MCP
 server (`https://mcp.globaldatabase.com/mcp`) that any n8n user can already connect to today

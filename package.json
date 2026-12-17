@@ -1,11 +1,24 @@
 {
 	"name": "n8n-nodes-globaldatabase",
-	"version": "0.2.1",
-	"description": "n8n node for Global Database: company profiles, financials, ownership, and KYB/compliance lookups from official government registries across 400+ countries and territories.",
+	"version": "0.2.2",
+	"description": "n8n node for Global Database: find companies by website, name or registration number, get their filed financials, and search official government registries for KYB checks across 400+ countries and territories.",
 	"license": "MIT",
 	"homepage": "https://globaldatabase.com/",
 	"keywords": [
-		"n8n-community-node-package"
+		"n8n-community-node-package",
+		"n8n",
+		"n8n-node",
+		"global-database",
+		"company-data",
+		"company-search",
+		"company-financials",
+		"kyb",
+		"know-your-business",
+		"due-diligence",
+		"business-registry",
+		"firmographics",
+		"lead-enrichment",
+		"b2b-data"
 	],
 	"author": {
 		"name": "Global Database",
